@@ -1,0 +1,45 @@
+name: macOS universal smoke
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - name: Verify, install, launch and remove
+        run: |
+          set -eu
+          uname -m
+          curl -fsSL --retry 2 https://evsedeck.com/EVSEDeck-0.1.0-macOS.zip -o app.zip
+          echo 'b4ea18be5d445ac3984dd2332b4833c09005a686b86ac96a16969997cf875b16  app.zip' | shasum -a 256 -c -
+          mkdir -p ~/Applications
+          app="$HOME/Applications/EVSEDeck.app"
+          test ! -e "$app"
+          ditto -x -k app.zip ~/Applications
+          codesign --verify --strict --deep "$app"
+          xcrun stapler validate "$app"
+          spctl -a -vv "$app"
+          open "$app"
+          sleep 10
+          pid=$(pgrep -x EVSEDeck | head -1)
+          test -n "$pid"
+          ps -p "$pid" -o pid,comm
+          cat > window.swift <<'SWIFT'
+          import CoreGraphics
+          let all = CGWindowListCopyWindowInfo(.optionAll,kCGNullWindowID) as! [[String:Any]]
+          guard all.contains(where: { win in
+            guard let bounds = win["kCGWindowBounds"] as? [String:Any], let width = bounds["Width"] as? Double else { return false }
+            return win["kCGWindowOwnerName"] as? String == "EVSEDeck" && width > 700
+          }) else { fatalError("EVSEDeck window not detected") }
+          print("EVSEDeck window confirmed")
+          SWIFT
+          swift window.swift
+          kill "$pid"
+          sleep 2
+          rm -rf "$app"
+          test ! -e "$app"
