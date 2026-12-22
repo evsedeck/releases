@@ -2,9 +2,10 @@ name: Windows portable smoke
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # GitHub requires push access to download a draft release.
 jobs:
   launch:
+    if: github.ref == 'refs/heads/main'
     timeout-minutes: 6
     strategy:
       fail-fast: false
