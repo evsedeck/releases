@@ -1,0 +1,44 @@
+name: Windows portable smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launch:
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: amd64
+            digest: 5a02ec8c4cb247e37ef7383143ec84fec9b2afa7a64806d5b321b4215d122419
+          - os: windows-11-arm
+            arch: arm64
+            digest: 65693f9547d918ca9b73eb6dc2ed879c02a854accddb98dddb4137baa101b891
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get checksum-pinned public release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          gh release download v0.1.0-check -R evsedeck/releases -p "EVSEDeck-0.1.0-windows-$env:ARCH.zip" -O desktop.zip
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ((Get-FileHash desktop.zip).Hash -ne '${{ matrix.digest }}') { throw 'Unexpected digest' }
+          Expand-Archive desktop.zip app
+      - name: Check main window and WebView2 process
+        run: |
+          $p = Start-Process .\app\EVSEDeck.exe -PassThru
+          try {
+            foreach ($i in 1..45) {
+              Start-Sleep 2
+              $p.Refresh()
+              if ($p.HasExited) { throw "Exited $($p.ExitCode)" }
+              if ($p.MainWindowTitle -eq 'EVSEDeck' -and $p.Responding) {
+                $web = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($p.Id) AND Name='msedgewebview2.exe'"
+                if ($web) { Write-Host 'EVSEDeck window and WebView2 ready'; return }
+              }
+            }
+            throw 'No responsive EVSEDeck window'
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id } }
