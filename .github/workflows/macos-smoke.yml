@@ -1,5 +1,11 @@
 name: macOS universal smoke
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      latest_arm:
+        description: Check only macOS 26 on Apple silicon
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -7,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: ${{ fromJSON(inputs.latest_arm && '["macos-26"]' || '["macos-15","macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     steps:
@@ -17,6 +23,7 @@ jobs:
         run: |
           set -eu
           uname -m
+          if [[ "${{ matrix.os }}" == macos-26 ]]; then test "$(uname -m)" = arm64; fi
           gh release download v0.2.0 -R evsedeck/releases -p EVSEDeck-0.2.0-macOS.zip -O app.zip
           echo '915e5244c1f8bfd159429e4e9282b4a470cf80cb4764dbfc313f114f5dbf08d2  app.zip' | shasum -a 256 -c -
           mkdir -p ~/Applications
