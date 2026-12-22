@@ -12,9 +12,11 @@ jobs:
         include:
           - os: windows-2025
             arch: amd64
+            asset: 923411805
             digest: 5a02ec8c4cb247e37ef7383143ec84fec9b2afa7a64806d5b321b4215d122419
           - os: windows-11-arm
             arch: arm64
+            asset: 923411788
             digest: 65693f9547d918ca9b73eb6dc2ed879c02a854accddb98dddb4137baa101b891
     runs-on: ${{ matrix.os }}
     steps:
@@ -23,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARCH: ${{ matrix.arch }}
         run: |
-          gh release download v0.1.0-check -R evsedeck/releases -p "EVSEDeck-0.1.0-windows-$env:ARCH.zip" -O desktop.zip
+          gh api -H "Accept: application/octet-stream" repos/evsedeck/releases/releases/assets/${{ matrix.asset }} > desktop.zip
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if ((Get-FileHash desktop.zip).Hash -ne '${{ matrix.digest }}') { throw 'Unexpected digest' }
           Expand-Archive desktop.zip app
