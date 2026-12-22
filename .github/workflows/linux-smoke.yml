@@ -12,8 +12,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.1.0-linux-rc2 -R evsedeck/releases -p evsedeck_0.1.0_amd64.deb
-          echo 'd07d88711d2d06f5ec2d58cc9134e1c2197840ee38c96982a6dc909b1a0bcaf0  evsedeck_0.1.0_amd64.deb' | sha256sum -c -
+          gh release download v0.1.0-linux-rc3 -R evsedeck/releases -p evsedeck_0.1.0_amd64.deb
+          echo '91d48262a704ff3e7cee039433c0b2334f5e5f04464248ce70d7d892c2fe100a  evsedeck_0.1.0_amd64.deb' | sha256sum -c -
       - name: Install and launch with the default WebKit sandbox
         run: |
           sudo apt-get update -qq
