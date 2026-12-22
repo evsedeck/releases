@@ -12,11 +12,13 @@ jobs:
     timeout-minutes: 8
     steps:
       - name: Verify, install, launch and remove
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           uname -m
-          curl -fsSL --retry 2 https://evsedeck.com/EVSEDeck-0.1.0-macOS.zip -o app.zip
-          echo 'b4ea18be5d445ac3984dd2332b4833c09005a686b86ac96a16969997cf875b16  app.zip' | shasum -a 256 -c -
+          gh release download v0.2.0 -R evsedeck/releases -p EVSEDeck-0.2.0-macOS.zip -O app.zip
+          echo '915e5244c1f8bfd159429e4e9282b4a470cf80cb4764dbfc313f114f5dbf08d2  app.zip' | shasum -a 256 -c -
           mkdir -p ~/Applications
           app="$HOME/Applications/EVSEDeck.app"
           test ! -e "$app"
