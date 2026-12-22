@@ -1,0 +1,36 @@
+name: Linux package smoke
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download pinned candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0-check -R evsedeck/releases -p evsedeck_0.1.0_amd64.deb
+          echo 'c4c6a7f23a9a0ea8e7ffb2db6980f54a757be124099d99b2468b81b091d8b7ed  evsedeck_0.1.0_amd64.deb' | sha256sum -c -
+      - name: Install and launch with the default WebKit sandbox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ./evsedeck_0.1.0_amd64.deb xvfb xauth x11-utils dbus-x11 imagemagick
+          GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a dbus-run-session -- bash -ec '
+            evsedeck & pid=$!
+            trap "kill $pid 2>/dev/null || :" EXIT
+            for i in {1..20}; do
+              sleep 3
+              kill -0 $pid
+              if xwininfo -root -tree | grep -E "\"EVSEDeck\".*[0-9]{3,4}x[0-9]{3,4}"; then
+                import -window root screen.png
+                colors=$(identify -format "%k" screen.png)
+                echo "Colors: $colors"
+                if [ "$colors" -gt 1000 ]; then echo "EVSEDeck rendered"; exit 0; fi
+              fi
+            done
+            exit 1'
+          sudo apt-get remove -y evsedeck
+          test ! -f /usr/bin/evsedeck
