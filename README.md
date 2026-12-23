@@ -5,7 +5,7 @@ Review charging sessions in your own language. The desktop app follows the syste
 - All 24 interface languages are included in Free.
 - Arabic and Hebrew use a right-to-left layout. JSON and protocol identifiers retain their original order.
 - Local diagnostic guidance and copyable AI prompts follow your selection. Copying a prompt does not transmit the log.
-- Pro and Team PDF reports use the selected language. Paid checkout remains closed.
+- Pro and Team PDF reports use the selected language. [Pro and Team are available through Polar](https://evsedeck.com/#plans). Pro is $249 once. Team is $349 per seat per year and renews until canceled. [14-day refund policy](https://evsedeck.com/refunds).
 
 Supported languages include Arabic, Armenian, Brazilian Portuguese, Czech, Danish, Dutch, English, Finnish, French, German, Hebrew, Hindi, Italian, Japanese, Korean, Norwegian Bokmål, Polish, Russian, Simplified Chinese, Spanish, Swedish, Traditional Chinese, Turkish and Ukrainian.
 
