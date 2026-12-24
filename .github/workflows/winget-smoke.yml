@@ -57,6 +57,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           function Invoke-WinGetChecked {
+            Write-Host "Running winget $($args[0])"
             & $env:WINGET_CLI @args
             if ($LASTEXITCODE -ne 0) { throw "WinGet $($args[0]) failed with $LASTEXITCODE" }
           }
@@ -72,6 +73,7 @@ jobs:
           $app = $null
           try {
             Invoke-WinGetChecked install --manifest $manifest --architecture $env:ARCH --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+            Write-Host "Installed. Checking alias and PE."
             $installed = $true
             $link = Get-Item -LiteralPath $aliasPath
             $exe = if ($link.LinkType -eq 'SymbolicLink') { $link.ResolveLinkTarget($true).FullName } else { $link.FullName }
@@ -86,7 +88,18 @@ jobs:
             } finally { $reader.Dispose() }
             $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion
             if ($version -notmatch '^0\.3\.0(\.0)?$') { throw "Unexpected version $version" }
-            $app = Start-Process -FilePath $exe -PassThru
+            $expected = if ($env:ARCH -eq 'arm64') { 'arm64' } else { 'amd64' }
+            $zip = "EVSEDeck-0.3.0-windows-$expected.zip"
+            $hash = (Get-Content "$manifest/AKStudio.EVSEDeck.installer.yaml" | Select-String -SimpleMatch "/$zip" -Context 0,1).Context.PostContext[0].Split(':')[-1].Trim()
+            Invoke-WebRequest "https://evsedeck.com/$zip" -OutFile check.zip
+            if ((Get-FileHash check.zip).Hash -ne $hash) { throw 'Unexpected download' }
+            Expand-Archive check.zip reference
+            if ((Get-FileHash $exe).Hash -ne (Get-FileHash reference/EVSEDeck.exe).Hash) { throw 'Installed executable differs' }
+            Write-Host "Starting verified executable $version"
+            $psi = [Diagnostics.ProcessStartInfo]::new($exe)
+            $psi.UseShellExecute = $false
+            $app = [Diagnostics.Process]::Start($psi)
+            Write-Host "Started PID $($app.Id)"
             $ready = $false
             foreach ($i in 1..45) {
               Start-Sleep -Seconds 2
@@ -99,6 +112,9 @@ jobs:
             }
             if (!$ready) { throw 'No responsive EVSEDeck window with WebView2' }
             Write-Host "EVSEDeck $version $env:ARCH launched with WebView2"
+          } catch {
+            Write-Host $_.Exception.Message
+            throw
           } finally {
             try {
               if ($app -and !$app.HasExited) {
