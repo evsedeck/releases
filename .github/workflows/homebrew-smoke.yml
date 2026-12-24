@@ -6,7 +6,7 @@ permissions:
 jobs:
   install:
     if: github.repository == 'evsedeck/releases' && github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 10
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
