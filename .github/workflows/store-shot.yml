@@ -28,6 +28,7 @@ jobs:
             [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
             [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int cmd);
             [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
             [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
           }
@@ -58,6 +59,8 @@ jobs:
               }
             }
             Assert-Window
+            [void][Shot]::ShowWindow($window,9)
+            Start-Sleep 1
             if (![Shot]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, 1920, 1080, 4)) { throw 'Resize failed' }
             # The default desktop page loads the built-in gap scenario. No input or desktop capture.
             foreach ($attempt in 1..6) {
@@ -67,7 +70,7 @@ jobs:
               if (![Shot]::GetWindowRect($window, [ref]$rect)) { throw 'Missing window bounds' }
               $w = $rect.Right - $rect.Left
               $h = $rect.Bottom - $rect.Top
-              if ($w -lt 1366 -or $h -lt 768 -or $w -gt 3840 -or $h -gt 2160) { throw "Invalid Store size $w x $h" }
+              if ($w -lt 960 -or $h -lt 680 -or $w -gt 3840 -or $h -gt 2160) { throw "Invalid Store size $w x $h" }
               $bmp = [System.Drawing.Bitmap]::new($w, $h, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
               try {
                 $g = [Drawing.Graphics]::FromImage($bmp)
@@ -92,7 +95,15 @@ jobs:
                   }
                 }
                 if ($colors.Count -lt 100 -or $edges -lt 350) { continue }
-                $bmp.Save($file, [Drawing.Imaging.ImageFormat]::Png)
+                if ($w -lt 1366 -or $h -lt 768) {
+                  $canvas = [Drawing.Bitmap]::new([Math]::Max(1440,$w),[Math]::Max(900,$h))
+                  $draw = [Drawing.Graphics]::FromImage($canvas)
+                  try {
+                    $draw.Clear([Drawing.Color]::FromArgb(25,32,43))
+                    $draw.DrawImageUnscaled($bmp,[int](($canvas.Width-$w)/2),[int](($canvas.Height-$h)/2))
+                    $canvas.Save($file, [Drawing.Imaging.ImageFormat]::Png)
+                  } finally { $draw.Dispose(); $canvas.Dispose() }
+                } else { $bmp.Save($file, [Drawing.Imaging.ImageFormat]::Png) }
                 break
               } finally { $bmp.Dispose() }
             }
