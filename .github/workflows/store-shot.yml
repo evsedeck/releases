@@ -1,0 +1,111 @@
+name: EVSEDeck Store screenshot
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  screenshot:
+    if: github.repository == 'evsedeck/releases' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - name: Verify public x64 release and capture only its synthetic example
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'EVSEDeck-0.3.0-windows-amd64.zip'
+          Invoke-WebRequest "https://github.com/evsedeck/releases/releases/download/v0.3.0/$zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '62c100fc74393cb5a2ba28797ba90d4ee23eed909b2261f93e13eeb81b472b1f') {
+            throw 'Unexpected release digest'
+          }
+          Expand-Archive $zip app
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Shot {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct Rect { public int Left, Top, Right, Bottom; }
+            [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+            [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+          }
+          '@
+          [void][Shot]::SetThreadDpiAwarenessContext([IntPtr](-4))
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu'
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'EVSEDeckStoreShot'
+          $file = Join-Path $PWD 'EVSEDeck-0.3.0-example.png'
+          $app = Start-Process .\app\EVSEDeck.exe -PassThru
+          try {
+            $window = [IntPtr]::Zero
+            foreach ($i in 1..60) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw 'EVSEDeck exited' }
+              if ($app.MainWindowTitle -eq 'EVSEDeck' -and $app.Responding -and $app.MainWindowHandle -ne [IntPtr]::Zero) {
+                $window = $app.MainWindowHandle
+                break
+              }
+            }
+            function Assert-Window {
+              $app.Refresh()
+              [uint32]$owner = 0
+              if ($app.HasExited -or $window -eq [IntPtr]::Zero -or
+                  $app.MainWindowHandle -ne $window -or $app.MainWindowTitle -ne 'EVSEDeck' -or
+                  ![Shot]::GetWindowThreadProcessId($window, [ref]$owner) -or $owner -ne $app.Id) {
+                throw 'EVSEDeck window identity check failed'
+              }
+            }
+            Assert-Window
+            if (![Shot]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, 1920, 1080, 4)) { throw 'Resize failed' }
+            # The default desktop page loads the built-in gap scenario. No input or desktop capture.
+            foreach ($attempt in 1..6) {
+              Start-Sleep -Seconds 4
+              Assert-Window
+              $rect = [Shot+Rect]::new()
+              if (![Shot]::GetWindowRect($window, [ref]$rect)) { throw 'Missing window bounds' }
+              $w = $rect.Right - $rect.Left
+              $h = $rect.Bottom - $rect.Top
+              if ($w -lt 1366 -or $h -lt 768 -or $w -gt 3840 -or $h -gt 2160) { throw "Invalid Store size $w x $h" }
+              $bmp = [System.Drawing.Bitmap]::new($w, $h, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
+              try {
+                $g = [Drawing.Graphics]::FromImage($bmp)
+                try {
+                  $dc = $g.GetHdc()
+                  try { $ok = [Shot]::PrintWindow($window, $dc, 2) }
+                  finally { $g.ReleaseHdc($dc) }
+                } finally { $g.Dispose() }
+                Assert-Window
+                if (!$ok) { continue }
+                # Reject an empty WebView, including a painted title bar over a blank client.
+                $colors = [Collections.Generic.HashSet[int]]::new()
+                $edges = 0
+                for ($y = 80; $y -lt $h-40; $y += 6) {
+                  $last = 0
+                  for ($x = 40; $x -lt $w-40; $x += 6) {
+                    $pixel = $bmp.GetPixel($x,$y)
+                    [void]$colors.Add($pixel.ToArgb())
+                    $brightness = [int]$pixel.R + $pixel.G + $pixel.B
+                    if ($x -gt 40 -and [Math]::Abs($brightness - $last) -gt 120) { $edges++ }
+                    $last = $brightness
+                  }
+                }
+                if ($colors.Count -lt 100 -or $edges -lt 350) { continue }
+                $bmp.Save($file, [Drawing.Imaging.ImageFormat]::Png)
+                break
+              } finally { $bmp.Dispose() }
+            }
+            if (!(Test-Path $file)) { throw 'No usable EVSEDeck window image. No desktop fallback.' }
+            if ((Get-Item $file).Length -gt 50000000) { throw 'PNG exceeds Store size limit' }
+            Write-Host "Window-only PNG $w x $h. Check the synthetic example before submission."
+          } finally {
+            if (!$app.HasExited) { $app.Kill($true) }
+            $app.Dispose()
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: EVSEDeck-0.3.0-store-shot
+          path: EVSEDeck-0.3.0-example.png
+          retention-days: 7
+          if-no-files-found: error
