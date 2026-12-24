@@ -24,8 +24,8 @@ jobs:
           set -eu
           uname -m
           if [[ "${{ matrix.os }}" == macos-26 ]]; then test "$(uname -m)" = arm64; fi
-          gh release download v0.3.0 -R evsedeck/releases -p EVSEDeck-0.3.0-macOS.zip -O app.zip
-          echo 'fcf28101b1a44c40ab418ee8032e2b199e72a9a6832c77f94c2834ca2bc866f9  app.zip' | shasum -a 256 -c -
+          gh release download v0.4.0 -R evsedeck/releases -p EVSEDeck-0.4.0-macOS.zip -O app.zip
+          echo 'b2572449177581839fa72d48a92b50196d30cf9dbdc02eeefd8bea42a12b0d19  app.zip' | shasum -a 256 -c -
           mkdir -p ~/Applications
           app="$HOME/Applications/EVSEDeck.app"
           test ! -e "$app"

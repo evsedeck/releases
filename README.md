@@ -1,25 +1,16 @@
-# EVSEDeck 0.3.0
+# EVSEDeck 0.4.0
 
-Find the connector that needs attention, open the relevant OCPP message and replay the events around it. [Watch the 20-second walkthrough](https://youtu.be/9FjyRLd-lN8).
+Start with the first reported fault, follow the evidence back to the original message and check what changed after a repair.
 
-- **Free** shows connector and fault counts in the virtual lab. Previous disconnected runs do not contribute to the active count.
-- **Pro and Team** add live fault guidance and a guided capture review. Open **Sessions**, then **Why isn't it charging?** to inspect registration, authorization, station faults, pauses and outlet power changes. Replay stays local. The AI prompt is editable and requires a manual copy.
-- **Pro and Team** can inspect SCUT battery workbooks and CSV exports. Runs with no absolute time reference stay separate from the station timeline.
-- **Team** compares reported faults across unambiguous station model and firmware groups in OCPP 1.6 station archives.
-- Manual Pro renewal checks retain previously covered builds. Incomplete Team updates cannot erase a known subscription end date.
+- **Free** shows the latest reported connector status and highlights flagged messages. It also adds a collection checklist for the station and backend. Open **Sessions → Collect diagnostic data** before reproducing an issue.
+- **Pro and Team** prioritize up to three findings in **Why isn't it charging?**. Line buttons open the evidence in capture order. Compare a station log with a server recording and independently linked vehicle state of charge. Review sustained differences between offered and imported power alongside measurement coverage.
+- **Pro and Team** compare the open recording with up to eleven other captures under **Before / after repair**. For comparable pairs, review recurring and newly observed symptoms and check for measured energy delivery in the later session.
+- **Pro and Team** add power quality review for supported three-phase RMS, ACN and CAN-FD exports. Selected Wallbox models and exact firmware versions show vendor release note references.
+- **Team** adds station archive comparisons, interruption trends and a draft manufacturer request. Review the draft before sharing it.
+- **Licensing** adds signed online validation and a shortcut to the Polar customer portal for managing activations. Existing Pro purchases retain access to covered versions. See the updated [privacy notice](https://evsedeck.com/privacy).
 
-The desktop interface supports 24 languages. [Plans and pricing](https://evsedeck.com/#plans) · [Refund policy](https://evsedeck.com/refunds)
+Choose the universal notarized ZIP for macOS 15 or later, a portable unsigned ZIP for Windows 11 x64 or ARM64, or the x64 Debian package. Compare the file digest with SHA256SUMS.txt before installing.
 
-## Choose a download
+These checks help prioritize an investigation. A clean recording alone cannot establish that a repair succeeded. The three-source demo uses synthetic logs. Physical station testing and OCA certification have not been performed.
 
-| Platform | File | Installation |
-| --- | --- | --- |
-| macOS 15 or later | [Universal ZIP](https://evsedeck.com/EVSEDeck-0.3.0-macOS.zip) | Unzip and drag EVSEDeck to Applications. Signed and notarized for Apple silicon and Intel. |
-| Windows 11 | [x64 ZIP](https://evsedeck.com/EVSEDeck-0.3.0-windows-amd64.zip) or [ARM64 ZIP](https://evsedeck.com/EVSEDeck-0.3.0-windows-arm64.zip) | Requires Edge WebView2. The portable executables are unsigned. Verify the checksum, extract the ZIP and run EVSEDeck.exe. |
-| Debian 13 or Ubuntu 24.04 | [x64 DEB](https://evsedeck.com/evsedeck_0.3.0_amd64.deb) | From the download folder run `sudo apt install ./evsedeck_0.3.0_amd64.deb`. Paid activation requires a Secret Service keyring. |
-
-Verify your file with [SHA-256 checksums for all platforms](https://evsedeck.com/SHA256SUMS.txt).
-
-EVSEDeck was tested using virtual stations. Results are diagnostic suggestions. Physical station testing and OCA certification have not been performed.
-
-[Downloads](https://evsedeck.com/download) · [Guide](https://evsedeck.com/guide) · [Support](mailto:support@evsedeck.com)
+[Downloads](https://evsedeck.com/download) · [Guide](https://evsedeck.com/guide) · [Plans](https://evsedeck.com/#plans) · [Support](mailto:support@evsedeck.com)
