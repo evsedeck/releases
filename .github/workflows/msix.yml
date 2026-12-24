@@ -1,0 +1,57 @@
+name: EVSEDeck Store MSIX
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'evsedeck/releases' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: msix
+      - name: Package verified Windows binaries without signing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $make = Get-ChildItem "$sdk\10.*\x64\makeappx.exe" -File |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (!$make) { throw 'Windows SDK MakeAppx missing' }
+          $targets = @(
+            @{zip='amd64'; arch='x64'; sha='62c100fc74393cb5a2ba28797ba90d4ee23eed909b2261f93e13eeb81b472b1f'},
+            @{zip='arm64'; arch='arm64'; sha='e591a98ef8c5f9ff6787b1c7924545f56ba014f6fe4115ade6c0c53cfb7e170d'}
+          )
+          New-Item -Type Directory -Path packages | Out-Null
+          foreach ($t in $targets) {
+            $arch = $t.arch
+            $zip = "EVSEDeck-0.3.0-windows-$($t.zip).zip"
+            gh release download v0.3.0 -R evsedeck/releases -p $zip
+            if ($LASTEXITCODE -ne 0) { throw "Download failed for $zip" }
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $t.sha) { throw "Digest mismatch for $zip" }
+            Expand-Archive -LiteralPath $zip -DestinationPath $arch
+            if (!(Test-Path "$arch/EVSEDeck.exe") -or @(Get-ChildItem $arch -Force).Count -ne 1) { throw 'Unexpected archive contents' }
+            Copy-Item msix/Assets $arch -Recurse
+            (Get-Content msix/AppxManifest.xml.in -Raw).Replace('@ARCH@', $arch) |
+              Set-Content "$arch/AppxManifest.xml" -Encoding utf8NoBOM
+            $file = "packages/EVSEDeck-0.3.0-$arch.msix"
+            & $make pack /d $arch /p $file /o
+            if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed for $arch" }
+            & $make unpack /p $file /d "verify-$arch" /o
+            if ($LASTEXITCODE -ne 0) { throw "Unpacking failed for $arch" }
+            if ((Get-FileHash "$arch/EVSEDeck.exe").Hash -ne (Get-FileHash "verify-$arch/EVSEDeck.exe").Hash) { throw 'Payload mismatch' }
+            $digest = (Get-FileHash $file).Hash
+            "$digest  EVSEDeck-0.3.0-$arch.msix" | Add-Content packages/SHA256SUMS.txt -Encoding ascii
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: EVSEDeck-0.3.0-MSIX-unsigned
+          path: packages/
+          if-no-files-found: error
+          retention-days: 7

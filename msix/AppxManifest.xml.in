@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Partner Center product 9MXDH0JMX65K -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="AKStudio.EVSEDeck" Publisher="CN=74F134AC-2A4C-408B-9259-DB0DDBA5E63B"
+    Version="0.3.0.0" ProcessorArchitecture="@ARCH@" />
+  <Properties>
+    <DisplayName>EVSEDeck</DisplayName>
+    <PublisherDisplayName>AKStudio</PublisherDisplayName>
+    <Description>Analyze OCPP logs and diagnose EV charging sessions.</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+  <Applications>
+    <Application Id="EVSEDeck" Executable="EVSEDeck.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="EVSEDeck" BackgroundColor="transparent"
+        Description="Analyze OCPP logs and diagnose EV charging sessions."
+        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

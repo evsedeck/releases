@@ -1,0 +1,120 @@
+name: WinGet portable smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    if: github.repository == 'evsedeck/releases' && github.ref == 'refs/heads/main'
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            machine: '8664'
+          - os: windows-11-arm
+            arch: arm64
+            machine: 'AA64'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get release manifests at dispatched commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: winget
+      - name: Locate Microsoft App Installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PATH += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
+          if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+            try {
+              Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe
+            } catch {
+              Write-Warning "App Installer registration failed: $_"
+            }
+          }
+          $cli = (Get-Command winget.exe -ErrorAction SilentlyContinue).Source
+          if (!$cli) {
+            $pkg = Get-AppxPackage -Name Microsoft.DesktopAppInstaller |
+              Where-Object PackageFamilyName -eq 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe' |
+              Select-Object -First 1
+            if ($pkg) { $cli = Join-Path $pkg.InstallLocation 'winget.exe' }
+          }
+          if (!$cli -or !(Test-Path -LiteralPath $cli)) {
+            throw 'Microsoft WinGet CLI unavailable on this image. No installation test was run.'
+          }
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet is installed but cannot start' }
+          "WINGET_CLI=$cli" >> $env:GITHUB_ENV
+      - name: Validate, install, launch and remove EVSEDeck 0.3.0
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+          MACHINE: ${{ matrix.machine }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-WinGetChecked {
+            & $env:WINGET_CLI @args
+            if ($LASTEXITCODE -ne 0) { throw "WinGet $($args[0]) failed with $LASTEXITCODE" }
+          }
+          $files = @(Get-ChildItem winget -Recurse -File -Filter 'AKStudio.EVSEDeck.yaml' |
+            Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^PackageVersion: 0\.3\.0$' -Quiet })
+          if ($files.Count -ne 1) { throw 'Expected one EVSEDeck 0.3.0 manifest directory' }
+          $manifest = $files[0].DirectoryName
+          $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\evsedeck.exe'
+          if (Test-Path -LiteralPath $aliasPath) { throw 'Pre-existing portable alias' }
+          Invoke-WinGetChecked validate --manifest $manifest
+          Invoke-WinGetChecked settings --enable LocalManifestFiles
+          $installed = $false
+          $app = $null
+          try {
+            Invoke-WinGetChecked install --manifest $manifest --architecture $env:ARCH --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+            $installed = $true
+            $link = Get-Item -LiteralPath $aliasPath
+            $exe = if ($link.LinkType -eq 'SymbolicLink') { $link.ResolveLinkTarget($true).FullName } else { $link.FullName }
+            $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($exe))
+            try {
+              if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Missing MZ signature' }
+              $reader.BaseStream.Position = 0x3C
+              $offset = $reader.ReadInt32()
+              $reader.BaseStream.Position = $offset
+              if ($reader.ReadUInt32() -ne 0x4550) { throw 'Missing PE signature' }
+              if ($reader.ReadUInt16() -ne [Convert]::ToUInt16($env:MACHINE, 16)) { throw 'Wrong installed architecture' }
+            } finally { $reader.Dispose() }
+            $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion
+            if ($version -notmatch '^0\.3\.0(\.0)?$') { throw "Unexpected version $version" }
+            $app = Start-Process -FilePath $exe -PassThru
+            $ready = $false
+            foreach ($i in 1..45) {
+              Start-Sleep -Seconds 2
+              $app.Refresh()
+              if ($app.HasExited) { throw "Exited with $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'EVSEDeck' -and $app.Responding) {
+                $web = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($app.Id) AND Name='msedgewebview2.exe'"
+                if ($web) { $ready = $true; break }
+              }
+            }
+            if (!$ready) { throw 'No responsive EVSEDeck window with WebView2' }
+            Write-Host "EVSEDeck $version $env:ARCH launched with WebView2"
+          } finally {
+            try {
+              if ($app -and !$app.HasExited) {
+                [void]$app.CloseMainWindow()
+                if (!$app.WaitForExit(5000)) { $app.Kill($true); $app.WaitForExit() }
+              }
+            } finally {
+              try {
+                if ($installed) {
+                  Invoke-WinGetChecked uninstall --manifest $manifest --silent --disable-interactivity --accept-source-agreements
+                  if ((Get-Item -LiteralPath $aliasPath -Force -ErrorAction SilentlyContinue) -or ($exe -and (Test-Path -LiteralPath $exe))) {
+                    throw 'Portable executable or alias remains after uninstall'
+                  }
+                }
+              } finally {
+                Invoke-WinGetChecked settings --disable LocalManifestFiles
+              }
+            }
+          }
