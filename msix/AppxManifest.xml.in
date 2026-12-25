@@ -5,7 +5,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
   <Identity Name="AKStudio.EVSEDeck" Publisher="CN=74F134AC-2A4C-408B-9259-DB0DDBA5E63B"
-    Version="0.5.0.0" ProcessorArchitecture="@ARCH@" />
+    Version="0.6.0.0" ProcessorArchitecture="@ARCH@" />
   <Properties>
     <DisplayName>EVSEDeck</DisplayName>
     <PublisherDisplayName>AKStudio</PublisherDisplayName>

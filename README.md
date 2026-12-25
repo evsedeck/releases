@@ -1,7 +1,12 @@
-# EVSEDeck 0.5.0
+# EVSEDeck 0.6.0
 
-- **Free** · Check the latest reported state for each connector. Inspect server and capture times when they differ by more than five seconds.
-- **Pro and Team** · Follow connection setup checks, including Zaptec Go serial and endpoint guidance. Select a sustained power gap to see the meter readings behind it. Prepare a service checklist and compare the next session.
-- **Team** · Review fault trends and open affected sessions from the station archive. Station aliases are local to each archive.
+## Trace a charging fault from the station to its source message
 
-A difference between offered and delivered power alone cannot identify the limiting component. Confirm the vehicle request, station limits and timestamps. The virtual lab does not establish physical compatibility or OCA certification.
+- **Free** · See vehicle, station and server signals together. Select a connector status to open its OCPP event. Missing vehicle data stays marked as unknown.
+- **Pro** · Review the supporting lines for each finding, follow the suggested checks, and prepare a focused prompt for AI review. A missing reply alone does not establish a hardware failure.
+- **Team** · Compare interruption rates across firmware versions and station models. Small samples and incomplete records are excluded. Differences are leads for investigation.
+- **Connection setup** · Check model-specific configuration details for Zaptec and myenergi zappi before connecting.
+- **Licensing** · Invalid grant updates are rejected before they can replace a valid license. Older licenses without a server signature need an internet connection once to refresh paid access.
+- **Performance** · Faster navigation between paired messages and repeated searches in large traces.
+
+Diagnostic guidance is based on available logs and simulated tests. It does not establish hardware interoperability or OCA certification.

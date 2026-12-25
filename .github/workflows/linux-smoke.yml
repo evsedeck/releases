@@ -12,12 +12,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.5.0 -R evsedeck/releases -p evsedeck_0.5.0_amd64.deb
-          echo '2f50483f30a321ddfddb04b7da79447da01a52d53acb94fbce98a1b6669fca37  evsedeck_0.5.0_amd64.deb' | sha256sum -c -
+          gh release download v0.6.0 -R evsedeck/releases -p evsedeck_0.6.0_amd64.deb
+          echo '4a2a71f85e8b4f49baf89a49e04be6c42381514fda48ae4985997f7782e78c7f  evsedeck_0.6.0_amd64.deb' | sha256sum -c -
       - name: Install and launch with the default WebKit sandbox
         run: |
           sudo timeout 120 apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ./evsedeck_0.5.0_amd64.deb xvfb xauth x11-utils dbus-x11 imagemagick
+          sudo apt-get install -y --no-install-recommends ./evsedeck_0.6.0_amd64.deb xvfb xauth x11-utils dbus-x11 imagemagick
           test -e /etc/apparmor.d/evsedeck
       - name: Check window and pixels
         run: |
