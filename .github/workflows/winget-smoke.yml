@@ -62,7 +62,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "WinGet $($args[0]) failed with $LASTEXITCODE" }
           }
           $files = @(Get-ChildItem winget -Recurse -File -Filter 'AKStudio.EVSEDeck.yaml' |
-            Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^PackageVersion: 0\.5\.0$' -Quiet })
+            Where-Object { Select-String -LiteralPath $_.FullName -Pattern '^PackageVersion: 0\.6\.0$' -Quiet })
           if ($files.Count -ne 1) { throw 'Expected one EVSEDeck 0.6.0 manifest directory' }
           $manifest = $files[0].DirectoryName
           $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\evsedeck.exe'
@@ -87,7 +87,7 @@ jobs:
               if ($reader.ReadUInt16() -ne [Convert]::ToUInt16($env:MACHINE, 16)) { throw 'Wrong installed architecture' }
             } finally { $reader.Dispose() }
             $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion
-            if ($version -notmatch '^0\.5\.0(\.0)?$') { throw "Unexpected version $version" }
+            if ($version -notmatch '^0\.6\.0(\.0)?$') { throw "Unexpected version $version" }
             $expected = if ($env:ARCH -eq 'arm64') { 'arm64' } else { 'amd64' }
             $zip = "EVSEDeck-0.6.0-windows-$expected.zip"
             $hash = (Get-Content "$manifest/AKStudio.EVSEDeck.installer.yaml" | Select-String -SimpleMatch "/$zip" -Context 0,1).Context.PostContext[0].Split(':')[-1].Trim()
