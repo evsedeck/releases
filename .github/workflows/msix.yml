@@ -25,14 +25,14 @@ jobs:
             Select-Object -First 1 -ExpandProperty FullName
           if (!$make) { throw 'Windows SDK MakeAppx missing' }
           $targets = @(
-            @{zip='amd64'; arch='x64'; sha='3cf5df8f27f4d054fc12fe49a00bb3f8e7b19a9c53d80c8215cc3c54b4910037'},
-            @{zip='arm64'; arch='arm64'; sha='0cd2bc0a06035e65d4c7e0be7dc01a0faecb9157628a87dbb17c0a22e2c55252'}
+            @{zip='amd64'; arch='x64'; sha='bd1715658bcf76aeeb8cbfb5d1ff75815581facedac63379c2148fbe80e60887'},
+            @{zip='arm64'; arch='arm64'; sha='dc53b3e036380fa75cf842e9716624969e0d1ef84dc071461308e99f6463ab84'}
           )
           New-Item -Type Directory -Path packages | Out-Null
           foreach ($t in $targets) {
             $arch = $t.arch
-            $zip = "EVSEDeck-0.6.0-windows-$($t.zip).zip"
-            gh release download v0.6.0 -R evsedeck/releases -p $zip
+            $zip = "EVSEDeck-0.7.0-windows-$($t.zip).zip"
+            gh release download v0.7.0 -R evsedeck/releases -p $zip
             if ($LASTEXITCODE -ne 0) { throw "Download failed for $zip" }
             if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $t.sha) { throw "Digest mismatch for $zip" }
             Expand-Archive -LiteralPath $zip -DestinationPath $arch
@@ -40,18 +40,18 @@ jobs:
             Copy-Item msix/Assets $arch -Recurse
             (Get-Content msix/AppxManifest.xml.in -Raw).Replace('@ARCH@', $arch) |
               Set-Content "$arch/AppxManifest.xml" -Encoding utf8NoBOM
-            $file = "packages/EVSEDeck-0.6.0-$arch.msix"
+            $file = "packages/EVSEDeck-0.7.0-$arch.msix"
             & $make pack /d $arch /p $file /o
             if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed for $arch" }
             & $make unpack /p $file /d "verify-$arch" /o
             if ($LASTEXITCODE -ne 0) { throw "Unpacking failed for $arch" }
             if ((Get-FileHash "$arch/EVSEDeck.exe").Hash -ne (Get-FileHash "verify-$arch/EVSEDeck.exe").Hash) { throw 'Payload mismatch' }
             $digest = (Get-FileHash $file).Hash
-            "$digest  EVSEDeck-0.6.0-$arch.msix" | Add-Content packages/SHA256SUMS.txt -Encoding ascii
+            "$digest  EVSEDeck-0.7.0-$arch.msix" | Add-Content packages/SHA256SUMS.txt -Encoding ascii
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: EVSEDeck-0.6.0-MSIX-unsigned
+          name: EVSEDeck-0.7.0-MSIX-unsigned
           path: packages/
           if-no-files-found: error
           retention-days: 7

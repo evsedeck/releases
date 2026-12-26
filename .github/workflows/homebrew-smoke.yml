@@ -18,11 +18,11 @@ jobs:
           tap=aleksskoz/tap
           cask=$tap/evsedeck
           brew tap "$tap"
-          echo '57b4305a288470a8a764dc0befbf9d436ea1e02649c906b73cca12d61537595b  '$(brew --repo "$tap")/Casks/evsedeck.rb | shasum -a 256 -c -
+          echo '44f79af3a81c30fa3acf6785e040b885e9ed09e92f50b3a75cdd9a3e95d816a1  '$(brew --repo "$tap")/Casks/evsedeck.rb | shasum -a 256 -c -
           if brew help trust >/dev/null 2>&1; then brew trust --cask "$cask"; fi
           brew info --cask "$cask"
           brew install --cask "$cask"
           codesign --verify --strict --deep /Applications/EVSEDeck.app
-          test "$(plutil -extract CFBundleShortVersionString raw /Applications/EVSEDeck.app/Contents/Info.plist)" = 0.6.0
+          test "$(plutil -extract CFBundleShortVersionString raw /Applications/EVSEDeck.app/Contents/Info.plist)" = 0.7.0
           brew uninstall --cask "$cask"
           test ! -d /Applications/EVSEDeck.app

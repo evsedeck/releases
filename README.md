@@ -1,12 +1,12 @@
-# EVSEDeck 0.6.0
+# EVSEDeck 0.7.0
 
-## Trace a charging fault from the station to its source message
+## Follow a connector fault back to the original message
 
-- **Free** · See vehicle, station and server signals together. Select a connector status to open its OCPP event. Missing vehicle data stays marked as unknown.
-- **Pro** · Review the supporting lines for each finding, follow the suggested checks, and prepare a focused prompt for AI review. A missing reply alone does not establish a hardware failure.
-- **Team** · Compare interruption rates across firmware versions and station models. Small samples and incomplete records are excluded. Differences are leads for investigation.
-- **Connection setup** · Check model-specific configuration details for Zaptec and myenergi zappi before connecting.
-- **Licensing** · Invalid grant updates are rejected before they can replace a valid license. Older licenses without a server signature need an internet connection once to refresh paid access.
-- **Performance** · Faster navigation between paired messages and repeated searches in large traces.
+- **Free** · Select a connector alert to see the nearest different status reports on the same connector and EVSE. Jump directly to a source line. A new boot starts a separate history.
+- **Pro and Team** · Review a HighTemperature report alongside recent OCPP 1.6 temperature samples from that connector. See where the sensor was reported and how long before the fault the reading was taken. Missing or conflicting readings remain unresolved.
+- **Service evidence** · Compare reported symptoms with manufacturer notes. Check model and firmware applicability before drawing a conclusion.
+- **Capture import** · Inspect supported DIN CurrentDemand exchanges in single-interface Ethernet PCAPNG files. Capture support is limited to complete records in little-endian v1.0 files with microsecond timestamps, up to 8 MiB.
 
-Diagnostic guidance is based on available logs and simulated tests. It does not establish hardware interoperability or OCA certification.
+A later available status alone cannot confirm a repair. Keep the original logs and compare a retest under similar conditions.
+
+[Download EVSEDeck](https://evsedeck.com/download) · [Interactive lab](https://evsedeck.com/demo/) · [Support](mailto:support@evsedeck.com)
