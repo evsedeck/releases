@@ -1,12 +1,11 @@
-# EVSEDeck 0.7.0
+# EVSEDeck 0.8.0
 
-## Follow a connector fault back to the original message
+## Compare a vehicle event with a charging session
 
-- **Free** · Select a connector alert to see the nearest different status reports on the same connector and EVSE. Jump directly to a source line. A new boot starts a separate history.
-- **Pro and Team** · Review a HighTemperature report alongside recent OCPP 1.6 temperature samples from that connector. See where the sensor was reported and how long before the fault the reading was taken. Missing or conflicting readings remain unresolved.
-- **Service evidence** · Compare reported symptoms with manufacturer notes. Check model and firmware applicability before drawing a conclusion.
-- **Capture import** · Inspect supported DIN CurrentDemand exchanges in single-interface Ethernet PCAPNG files. Capture support is limited to complete records in little-endian v1.0 files with microsecond timestamps, up to 8 MiB.
+- **Free** · Open a completed OCPP 1.6J or 2.0.1 session and choose Trace Correlation. Export the start and stop times or load a TCEF v1 CAN marker from a compatible ECUDeck build. Check the original line numbers, confirm the clocks and adjust the display offset without changing either recording.
+- **Free** · The first suggested check links to its evidence. Unknown connector states are marked as insufficient data. A fault that cleared remains in the history.
+- **Pro and Team** · Compare clock differences in matched exchanges during a three-source review. Review independent energy differences side by side before investigating a discrepancy.
 
-A later available status alone cannot confirm a repair. Keep the original logs and compare a retest under similar conditions.
+Trace Correlation runs locally. A time match alone cannot identify a vehicle or prove why charging stopped. Timestamps can reveal activity. Share a file only with a trusted recipient.
 
-[Download EVSEDeck](https://evsedeck.com/download) · [Interactive lab](https://evsedeck.com/demo/) · [Support](mailto:support@evsedeck.com)
+[Download and installation](https://evsedeck.com/download) · [Guide](https://evsedeck.com/guide)
