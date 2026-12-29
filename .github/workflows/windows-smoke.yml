@@ -13,10 +13,10 @@ jobs:
         include:
           - os: windows-2025
             arch: amd64
-            digest: a5e34e4b0b500a81914d526cc16c7e0e9f6e4c045e09d95f8622353abf5f2da2
+            digest: eddbc4091a6e0783d027f8138f2a11d86b08a86ea26b454e168de15764f3f30b
           - os: windows-11-arm
             arch: arm64
-            digest: e183fab52cb36256bbf30161dbec87e334ed3004e37c63ca5023efa9f224c21a
+            digest: ea851cd795a3108087768a0de4deddef505fc09c6faa47108c4ae3b1f243e03f
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get checksum-pinned public release candidate
@@ -24,7 +24,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARCH: ${{ matrix.arch }}
         run: |
-          gh release download v0.8.0 -R evsedeck/releases -p "EVSEDeck-0.8.0-windows-$env:ARCH.zip" -O desktop.zip
+          gh release download v0.9.0 -R evsedeck/releases -p "EVSEDeck-0.9.0-windows-$env:ARCH.zip" -O desktop.zip
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if ((Get-FileHash desktop.zip).Hash -ne '${{ matrix.digest }}') { throw 'Unexpected digest' }
           Expand-Archive desktop.zip app

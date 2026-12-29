@@ -12,9 +12,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $zip = 'EVSEDeck-0.8.0-windows-amd64.zip'
-          Invoke-WebRequest "https://github.com/evsedeck/releases/releases/download/v0.8.0/$zip" -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'a5e34e4b0b500a81914d526cc16c7e0e9f6e4c045e09d95f8622353abf5f2da2') {
+          $zip = 'EVSEDeck-0.9.0-windows-amd64.zip'
+          Invoke-WebRequest "https://github.com/evsedeck/releases/releases/download/v0.9.0/$zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'eddbc4091a6e0783d027f8138f2a11d86b08a86ea26b454e168de15764f3f30b') {
             throw 'Unexpected release digest'
           }
           Expand-Archive $zip app
@@ -36,7 +36,7 @@ jobs:
           [void][Shot]::SetThreadDpiAwarenessContext([IntPtr](-4))
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu'
           $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'EVSEDeckStoreShot'
-          $file = Join-Path $PWD 'EVSEDeck-0.8.0-example.png'
+          $file = Join-Path $PWD 'EVSEDeck-0.9.0-example.png'
           $app = Start-Process .\app\EVSEDeck.exe -PassThru
           try {
             $window = [IntPtr]::Zero
@@ -116,7 +116,7 @@ jobs:
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: EVSEDeck-0.8.0-store-shot
-          path: EVSEDeck-0.8.0-example.png
+          name: EVSEDeck-0.9.0-store-shot
+          path: EVSEDeck-0.9.0-example.png
           retention-days: 7
           if-no-files-found: error
